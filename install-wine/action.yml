@@ -6,16 +6,19 @@ runs:
   steps:
     - name: Install Wine Dependencies for MacOS
       if: runner.os == 'macOS'
+      env:
+        GH_TOKEN: ${{ github.token }}      
       run: |
         brew install libpng libjpeg libtiff
         brew install --cask xquartz
         WINE_VERSION="11.0_1"
         WINE_DIR="$GITHUB_WORKSPACE/.tools/wine-stable"
-        mkdir -p "$WINE_DIR"
-        curl --fail --location --output "$RUNNER_TEMP/wine-stable.tar.xz" "https://github.com/Gcenx/macOS_Wine_builds/releases/download/${WINE_VERSION}/wine-stable-${WINE_VERSION}-osx64.tar.xz"
-        tar -xf "$RUNNER_TEMP/wine-stable.tar.xz" -C "$WINE_DIR"
-        xattr -dr com.apple.quarantine "$WINE_DIR/Wine Stable.app"
-        echo "$WINE_DIR/Wine Stable.app/Contents/Resources/wine/bin" >> "$GITHUB_PATH"
+        mkdir -p "$WINE_DIR" "$RUNNER_TEMP/wine"
+        gh release download "$WINE_VERSION" --repo Gcenx/macOS_Wine_builds --pattern 'wine-stable-*.tar.xz' --dir "$RUNNER_TEMP/wine"
+        tar -xf "$RUNNER_TEMP"/wine/wine-stable-*.tar.xz -C "$WINE_DIR"
+        WINE_APP="$(find "$WINE_DIR" -maxdepth 1 -name '*.app' | head -n 1)"
+        xattr -dr com.apple.quarantine "$WINE_APP"
+        echo "$WINE_APP/Contents/Resources/wine/bin" >> "$GITHUB_PATH"
       shell: bash
     - name: Get Ubuntu version
       if: runner.os == 'Linux' 
